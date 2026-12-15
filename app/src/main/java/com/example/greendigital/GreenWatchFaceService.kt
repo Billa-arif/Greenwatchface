@@ -24,9 +24,7 @@ import androidx.wear.watchface.style.WatchFaceLayer
 const val SLOT_EVENT = 1
 const val SLOT_WEATHER = 2
 const val SLOT_STEPS = 3
-const val SLOT_LOW = 4
-const val SLOT_FEELS = 5
-const val SLOT_HIGH = 6
+
 
 class GreenWatchFaceService : WatchFaceService() {
 
@@ -101,7 +99,7 @@ class GreenWatchFaceService : WatchFaceService() {
             RectF(0.30f, 0.885f, 0.70f, 0.975f), f)
 
         return ComplicationSlotsManager(
-            listOf(weather, low, feels, high, event, steps), currentUserStyleRepository
+            listOf(weather, event, steps), currentUserStyleRepository
         )
     }
 
