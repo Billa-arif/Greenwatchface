@@ -45,9 +45,6 @@ class EditorActivity : ComponentActivity() {
 
         addButton("Event source") { openChooser(SLOT_EVENT) }
         addButton("Weather source") { openChooser(SLOT_WEATHER) }
-        addButton("Low temp source") { openChooser(SLOT_LOW) }
-        addButton("Feels-like source") { openChooser(SLOT_FEELS) }
-        addButton("High temp source") { openChooser(SLOT_HIGH) }
         addButton("Steps source") { openChooser(SLOT_STEPS) }
         aodButton = addButton("AOD brightness") { nextBrightness() }
         addButton("Done") {
