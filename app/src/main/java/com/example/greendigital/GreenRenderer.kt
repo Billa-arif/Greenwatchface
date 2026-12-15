@@ -65,7 +65,9 @@ class GreenRenderer(
     private var batteryAt = 0L
     private var visible = false
     private var autoMode = true
-
+@Volatile private var ambientNow = false
+private var lastAlphaDrawn = -1f
+private var lastInvalidateAt = 0L
     init {
         scope.launch {
             watchState.isVisible.collect { v ->
@@ -107,11 +109,15 @@ class GreenRenderer(
         registered = false
     }
 
-    override fun onSensorChanged(event: SensorEvent) {
-    val nextLux = event.values[0]
-    if (kotlin.math.abs(nextLux - lux) >= 5f) {
-        lux = nextLux
-        invalidate()
+  override fun onSensorChanged(event: SensorEvent) {
+    lux = event.values[0]
+    Log.d("GreenFace", "sensor lux=$lux ambient=$ambientNow visible=$visible")
+    if (ambientNow && autoMode) {
+        val now = System.currentTimeMillis()
+        if (kotlin.math.abs(autoAlpha() - lastAlphaDrawn) > 0.12f && now - lastInvalidateAt > 5_000) {
+            lastInvalidateAt = now
+            invalidate()
+        }
     }
 }
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
@@ -144,11 +150,14 @@ class GreenRenderer(
     override fun render(canvas: Canvas, bounds: Rect, zonedDateTime: ZonedDateTime, sharedAssets: Assets) {
         canvas.drawColor(Color.BLACK)
         val ambient = renderParameters.drawMode == DrawMode.AMBIENT
+        ambientNow = ambient
         val w = bounds.width().toFloat()
         val h = bounds.height().toFloat()
 
         if (ambient) {
-            canvas.saveLayerAlpha(0f, 0f, w, h, (aodAlpha() * 255).toInt())
+            val a = aodAlpha()
+lastAlphaDrawn = a
+canvas.saveLayerAlpha(0f, 0f, w, h, (a * 255).toInt())
             // Small position shift every minute to reduce burn-in.
             val m = zonedDateTime.minute % 3 - 1
             canvas.translate(m * 3f, m * 3f)
