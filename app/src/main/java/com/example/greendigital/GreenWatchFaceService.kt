@@ -91,12 +91,12 @@ class GreenWatchFaceService : WatchFaceService() {
             DefaultComplicationDataSourcePolicy(
                 SystemDataSources.DATA_SOURCE_NEXT_EVENT, ComplicationType.LONG_TEXT
             ),
-            RectF(0.21f, 0.795f, 0.8f, 0.875f), 0.058f)
+            RectF(0.21f, 0.795f, 0.8f, 0.875f), 0.06f)
         val steps = slot(SLOT_STEPS, R.string.slot_steps, text,
             DefaultComplicationDataSourcePolicy(
                 SystemDataSources.DATA_SOURCE_STEP_COUNT, ComplicationType.SHORT_TEXT
             ),
-            RectF(0.30f, 0.885f, 0.70f, 0.975f), f)
+            RectF(0.35f, 0.885f, 0.8f, 0.975f), 0.06f)
 
         return ComplicationSlotsManager(
             listOf(weather, event, steps), currentUserStyleRepository
