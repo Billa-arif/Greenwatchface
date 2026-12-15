@@ -35,9 +35,7 @@ class GreenWatchFaceService : WatchFaceService() {
             UserStyleSetting.Option.Id(id), resources, name, name, null
         )
         val options = listOf(
-            opt("auto", R.string.aod_auto), opt("20", R.string.aod_20),
-            opt("40", R.string.aod_40), opt("60", R.string.aod_60),
-            opt("80", R.string.aod_80), opt("100", R.string.aod_100),
+            opt("auto", R.string.aod_auto)
         )
         val setting = UserStyleSetting.ListUserStyleSetting(
             UserStyleSetting.Id("aod_brightness"), resources,
