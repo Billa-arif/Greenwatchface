@@ -99,7 +99,7 @@ class GreenRenderer(
         val s = lightSensor ?: return
         if (registered) return
         // Batch readings (up to 15 s) to save battery, also while ambient.
-        registered = sensorManager.registerListener(this, s, SensorManager.SENSOR_DELAY_NORMAL, 15_000_000)
+        registered = sensorManager.registerListener(this, s, SensorManager.SENSOR_DELAY_NORMAL)
     }
 
     private fun unregister() {
@@ -157,7 +157,7 @@ class GreenRenderer(
         timePaint.textSize = h * 0.30f
         val tw = timePaint.measureText(timeText)
         if (tw > w * 0.70f) timePaint.textSize = timePaint.textSize * (w * 0.70f / tw)
-        val timeBase = h * 0.66f
+        val timeBase = h * 0.60f
 
         try {
             // AM/PM and battery, centred together
@@ -173,7 +173,7 @@ class GreenRenderer(
                 )
             }
 
-            canvas.drawText(zonedDateTime.format(dateFmt), cx, h * 0.755f, bodyPaint)
+            canvas.drawText(zonedDateTime.format(dateFmt), cx, h * 0.7f, bodyPaint)
 
             for (slot in slots.complicationSlots.values) {
                 if (slot.enabled) {
