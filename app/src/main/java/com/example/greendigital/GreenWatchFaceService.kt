@@ -86,13 +86,7 @@ class GreenWatchFaceService : WatchFaceService() {
         // Top: weather icon + current temperature
         val weather = slot(SLOT_WEATHER, R.string.slot_weather, text, none,
             RectF(0.30f, 0.035f, 0.70f, 0.185f), f)
-        // Row under AM/PM + battery: low | feels like | high
-        val low = slot(SLOT_LOW, R.string.slot_low, text, none,
-            RectF(0.13f, 0.285f, 0.38f, 0.385f), f)
-        val feels = slot(SLOT_FEELS, R.string.slot_feels, text, none,
-            RectF(0.375f, 0.285f, 0.625f, 0.385f), f)
-        val high = slot(SLOT_HIGH, R.string.slot_high, text, none,
-            RectF(0.62f, 0.285f, 0.87f, 0.385f), f)
+       
         // Below the date: next event, then steps at the bottom
         val event = slot(SLOT_EVENT, R.string.slot_event,
             listOf(ComplicationType.LONG_TEXT, ComplicationType.SHORT_TEXT),
