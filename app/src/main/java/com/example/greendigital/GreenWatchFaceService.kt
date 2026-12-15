@@ -3,7 +3,6 @@ package com.example.greendigital
 import android.graphics.Color
 import android.graphics.RectF
 import android.view.SurfaceHolder
-import androidx.wear.watchface.CanvasType
 import androidx.wear.watchface.ComplicationSlot
 import androidx.wear.watchface.ComplicationSlotsManager
 import androidx.wear.watchface.WatchFace
@@ -16,6 +15,7 @@ import androidx.wear.watchface.complications.SystemDataSources
 import androidx.wear.watchface.complications.data.ComplicationType
 import androidx.wear.watchface.complications.rendering.CanvasComplicationDrawable
 import androidx.wear.watchface.complications.rendering.ComplicationDrawable
+import androidx.wear.watchface.complications.rendering.ComplicationStyle
 import androidx.wear.watchface.style.CurrentUserStyleRepository
 import androidx.wear.watchface.style.UserStyleSchema
 import androidx.wear.watchface.style.UserStyleSetting
@@ -46,18 +46,21 @@ class GreenWatchFaceService : WatchFaceService() {
 
     private fun styledDrawable(): ComplicationDrawable {
         val green = Color.parseColor("#39FF14")
-        val px = 13f * resources.displayMetrics.scaledDensity
+        val px = (13f * resources.displayMetrics.scaledDensity).toInt()
+        fun applyStyle(style: ComplicationStyle) {
+            style.backgroundColor = Color.TRANSPARENT
+            style.textColor = green
+            style.titleColor = green
+            style.iconColor = green
+            style.rangedValuePrimaryColor = green
+            style.rangedValueSecondaryColor = Color.DKGRAY
+            style.borderStyle = ComplicationStyle.BORDER_STYLE_NONE
+            style.textSize = px
+            style.titleSize = px
+        }
         return ComplicationDrawable(this).apply {
-            setTextColorActive(green); setTextColorAmbient(green)
-            setTitleColorActive(green); setTitleColorAmbient(green)
-            setIconColorActive(green); setIconColorAmbient(green)
-            setRangedValuePrimaryColorActive(green); setRangedValuePrimaryColorAmbient(green)
-            setRangedValueSecondaryColorActive(Color.DKGRAY); setRangedValueSecondaryColorAmbient(Color.DKGRAY)
-            setBackgroundColorActive(Color.TRANSPARENT); setBackgroundColorAmbient(Color.TRANSPARENT)
-            setBorderStyleActive(ComplicationDrawable.BORDER_STYLE_NONE)
-            setBorderStyleAmbient(ComplicationDrawable.BORDER_STYLE_NONE)
-            setTextSizeActive(px.toInt()); setTextSizeAmbient(px.toInt())
-            setTitleSizeActive(px.toInt()); setTitleSizeAmbient(px.toInt())
+            applyStyle(activeStyle)
+            applyStyle(ambientStyle)
         }
     }
 
@@ -74,8 +77,7 @@ class GreenWatchFaceService : WatchFaceService() {
         currentUserStyleRepository: CurrentUserStyleRepository
     ): ComplicationSlotsManager {
         val text = listOf(
-            ComplicationType.SHORT_TEXT, ComplicationType.RANGED_VALUE,
-            ComplicationType.GOAL_PROGRESS
+            ComplicationType.SHORT_TEXT, ComplicationType.RANGED_VALUE
         )
         val event = slot(
             SLOT_EVENT, R.string.slot_event,
