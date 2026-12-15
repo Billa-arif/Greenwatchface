@@ -68,20 +68,29 @@ class GreenRenderer(
 @Volatile private var ambientNow = false
 private var lastAlphaDrawn = -1f
 private var lastInvalidateAt = 0L
-    init {
-        scope.launch {
-            watchState.isVisible.collect { v ->
-                visible = (v == true)
-                updateSensor()
-            }
-        }
-        scope.launch {
-            styleRepo.userStyle.collect {
-                autoMode = styleId() == "auto"
-                updateSensor()
-            }
+   init {
+    scope.launch {
+        watchState.isVisible.collect { v ->
+            visible = (v == true)
+            updateSensor()
         }
     }
+    scope.launch {
+        watchState.isAmbient.collect { ambient ->
+            if (registered) {
+                sensorManager.flush(this@GreenRenderer)
+            }
+            invalidate()
+        }
+    }
+    scope.launch {
+        styleRepo.userStyle.collect {
+            autoMode = styleId() == "auto"
+            updateSensor()
+            invalidate()
+        }
+    }
+}
 
     /** The light sensor runs only while the face is visible AND set to Auto. */
     private fun updateSensor() {
@@ -97,12 +106,11 @@ private var lastInvalidateAt = 0L
         color = GREEN; typeface = tf; textAlign = Paint.Align.CENTER
     }
 
-    private fun register() {
-        val s = lightSensor ?: return
-        if (registered) return
-        // Batch readings (up to 15 s) to save battery, also while ambient.
-        registered = sensorManager.registerListener(this, s, SensorManager.SENSOR_DELAY_NORMAL)
-    }
+   private fun register() {
+    val s = lightSensor ?: return
+    if (registered) return
+    registered = sensorManager.registerListener(this, s, SensorManager.SENSOR_DELAY_UI)
+}
 
     private fun unregister() {
         if (registered) sensorManager.unregisterListener(this)
@@ -124,9 +132,9 @@ private var lastInvalidateAt = 0L
 
     /** Maps ambient light (lux) to AOD alpha: dark room ~35%, bright light 100%. */
     private fun autoAlpha(): Float {
-        val f = (log10(lux.coerceAtLeast(0f) + 1f) / 3f).coerceIn(0f, 1f)
-        return 0.35f + 0.65f * f
-    }
+    val f = (log10(lux.coerceAtLeast(0f) + 1f) / 2.5f).coerceIn(0f, 1f)
+    return 0.55f + 0.45f * f
+}
 
     private fun aodAlpha(): Float {
         val id = styleId()
