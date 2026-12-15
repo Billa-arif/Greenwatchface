@@ -107,7 +107,13 @@ class GreenRenderer(
         registered = false
     }
 
-    override fun onSensorChanged(event: SensorEvent) { lux = event.values[0] }
+    override fun onSensorChanged(event: SensorEvent) {
+    val nextLux = event.values[0]
+    if (kotlin.math.abs(nextLux - lux) >= 5f) {
+        lux = nextLux
+        invalidate()
+    }
+}
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
 
     /** Maps ambient light (lux) to AOD alpha: dark room ~35%, bright light 100%. */
