@@ -13,7 +13,9 @@ import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.os.BatteryManager
+import android.util.Log
 import android.view.SurfaceHolder
+import androidx.wear.watchface.CanvasType
 import androidx.wear.watchface.ComplicationSlotsManager
 import androidx.wear.watchface.DrawMode
 import androidx.wear.watchface.Renderer
@@ -23,7 +25,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
@@ -50,22 +51,44 @@ class GreenRenderer(
     private var registered = false
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
-    private val timeFmt = DateTimeFormatter.ofPattern("h:mm", Locale.getDefault())
+    // "hh" = 12-hour clock with a leading zero (01:05, 12:33)
+    private val timeFmt = DateTimeFormatter.ofPattern("hh:mm", Locale.getDefault())
     private val ampmFmt = DateTimeFormatter.ofPattern("a", Locale.getDefault())
     private val dateFmt = DateTimeFormatter.ofPattern("EEE, MMM d", Locale.getDefault())
 
     private val timePaint = paint(Typeface.create(Typeface.DEFAULT, Typeface.BOLD))
     private val bodyPaint = paint(Typeface.create(Typeface.DEFAULT, Typeface.NORMAL))
+    private val leftPaint = paint(Typeface.create(Typeface.DEFAULT, Typeface.NORMAL))
+        .apply { textAlign = Paint.Align.LEFT }
 
     private var battery = 0
     private var batteryAt = 0L
+    private var visible = false
+    private var autoMode = true
 
     init {
         scope.launch {
-            watchState.isVisible.collect { visible ->
-                if (visible == true) register() else unregister()
+            watchState.isVisible.collect { v ->
+                visible = (v == true)
+                updateSensor()
             }
         }
+        scope.launch {
+            styleRepo.userStyle.collect {
+                autoMode = styleId() == "auto"
+                updateSensor()
+            }
+        }
+    }
+
+    /** The light sensor runs only while the face is visible AND set to Auto. */
+    private fun updateSensor() {
+        if (visible && autoMode) register() else unregister()
+    }
+
+    private fun styleId(): String {
+        val setting = styleRepo.schema.userStyleSettings.first()
+        return styleRepo.userStyle.value[setting]?.id?.value?.decodeToString() ?: "auto"
     }
 
     private fun paint(tf: Typeface) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -94,8 +117,7 @@ class GreenRenderer(
     }
 
     private fun aodAlpha(): Float {
-        val setting = styleRepo.schema.userStyleSettings.first()
-        val id = styleRepo.userStyle.value[setting]?.id?.value?.decodeToString() ?: "auto"
+        val id = styleId()
         return if (id == "auto") autoAlpha() else (id.toIntOrNull() ?: 60) / 100f
     }
 
@@ -127,22 +149,46 @@ class GreenRenderer(
         } else canvas.save()
 
         val cx = w / 2f
-        timePaint.textSize = h * 0.25f
-        bodyPaint.textSize = h * 0.07f
+        val small = h * 0.07f                 // "battery font" size, reused for most text
+        bodyPaint.textSize = small
+        leftPaint.textSize = small
 
-        canvas.drawText(zonedDateTime.format(dateFmt), cx, h * 0.31f, bodyPaint)
-        canvas.drawText(zonedDateTime.format(timeFmt), cx, h * 0.56f, timePaint)
+        val timeText = zonedDateTime.format(timeFmt)
+        timePaint.textSize = h * 0.30f
+        val tw = timePaint.measureText(timeText)
+        if (tw > w * 0.70f) timePaint.textSize = timePaint.textSize * (w * 0.70f / tw)
+        val timeBase = h * 0.66f
 
-        val ampm = zonedDateTime.format(ampmFmt).uppercase(Locale.getDefault())
-        val line = if (ambient) ampm else "%s  :%02d".format(ampm, zonedDateTime.second)
-        canvas.drawText(line, cx, h * 0.67f, bodyPaint)
+        try {
+            // AM/PM and battery, centred together
+            val ampm = zonedDateTime.format(ampmFmt).uppercase(Locale.getDefault())
+            canvas.drawText("$ampm  ${batteryPercent()}%", cx, h * 0.255f, bodyPaint)
 
-        canvas.drawText("${batteryPercent()}%", cx, h * 0.94f, bodyPaint)
+            // Time, with seconds to the bottom-right of the minutes (interactive only)
+            canvas.drawText(timeText, cx, timeBase, timePaint)
+            if (!ambient) {
+                val right = cx + timePaint.measureText(timeText) / 2f
+                canvas.drawText(
+                    "%02d".format(zonedDateTime.second), right + w * 0.012f, timeBase, leftPaint
+                )
+            }
 
-        for (slot in slots.complicationSlots.values) {
-            if (slot.enabled) slot.render(canvas, zonedDateTime, renderParameters)
+            canvas.drawText(zonedDateTime.format(dateFmt), cx, h * 0.755f, bodyPaint)
+
+            for (slot in slots.complicationSlots.values) {
+                if (slot.enabled) {
+                    try {
+                        slot.render(canvas, zonedDateTime, renderParameters)
+                    } catch (e: Exception) {
+                        Log.e("GreenFace", "slot render failed", e)
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            Log.e("GreenFace", "render failed", e)
+        } finally {
+            canvas.restore()
         }
-        canvas.restore()
     }
 
     override fun renderHighlightLayer(canvas: Canvas, bounds: Rect, zonedDateTime: ZonedDateTime, sharedAssets: Assets) {
