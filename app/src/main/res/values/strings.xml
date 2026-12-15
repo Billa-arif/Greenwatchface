@@ -1,0 +1,13 @@
+<resources>
+    <string name="app_name">Green Digital Auto</string>
+    <string name="aod_title">AOD brightness</string>
+    <string name="aod_auto">Auto (light sensor)</string>
+    <string name="aod_20">20%</string>
+    <string name="aod_40">40%</string>
+    <string name="aod_60">60%</string>
+    <string name="aod_80">80%</string>
+    <string name="aod_100">100%</string>
+    <string name="slot_event">Event</string>
+    <string name="slot_weather">Weather</string>
+    <string name="slot_steps">Steps</string>
+</resources>
